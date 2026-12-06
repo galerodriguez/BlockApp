@@ -72,6 +72,7 @@ private data class ChildConfig(
     val grace: Int,
     val appSched: Map<String, AppSchedule>,
     val autoLockNew: Boolean,
+    val hidden: Set<String>,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("net", JSONArray(net.sorted()))
@@ -88,6 +89,7 @@ private data class ChildConfig(
         for ((pkg, schedule) in appSched) sch.put(pkg, schedule.encode())
         put("appSched", sch)
         put("autoLockNew", autoLockNew)
+        put("hidden", JSONArray(hidden.sorted()))
     }
 
     companion object {
@@ -102,6 +104,7 @@ private data class ChildConfig(
             grace = o?.optInt("grace") ?: 0,
             appSched = ConfigJson.schedules(o?.optJSONObject("appSched")),
             autoLockNew = o?.optBoolean("autoLockNew") ?: false,
+            hidden = ConfigJson.strings(o?.optJSONArray("hidden")),
         )
     }
 }
@@ -110,12 +113,12 @@ private fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item e
 
 /** Pantalla del móvil del padre: mando a distancia del móvil del hijo. */
 @Composable
-fun ParentScreen(onChangePin: () -> Unit, onSwitchRole: () -> Unit) {
+fun ParentScreen(onChangePin: () -> Unit, onSwitchRole: () -> Unit, onOpenTool: (String) -> Unit) {
     var linked by remember { mutableStateOf(ParentLink.isLinked()) }
     if (!linked) {
         LinkScreen(onLinked = { linked = true }, onSwitchRole = onSwitchRole)
     } else {
-        RemoteControlScreen(onUnlinked = { linked = false }, onChangePin = onChangePin)
+        RemoteControlScreen(onUnlinked = { linked = false }, onChangePin = onChangePin, onOpenTool = onOpenTool)
     }
 }
 
@@ -179,7 +182,7 @@ private fun LinkScreen(onLinked: () -> Unit, onSwitchRole: () -> Unit) {
 }
 
 @Composable
-private fun RemoteControlScreen(onUnlinked: () -> Unit, onChangePin: () -> Unit) {
+private fun RemoteControlScreen(onUnlinked: () -> Unit, onChangePin: () -> Unit, onOpenTool: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -560,7 +563,7 @@ private fun RemoteControlScreen(onUnlinked: () -> Unit, onChangePin: () -> Unit)
                         onFilter = { filter = it; Prefs.listFilter = it.name },
                         sort = sort,
                         onSort = { sort = it; Prefs.listSort = it.name },
-                        counts = filterCounts(cfg.net, cfg.lock, cfg.limits, cfg.appSched.keys),
+                        counts = filterCounts(cfg.net, cfg.lock, cfg.limits, cfg.appSched.keys, cfg.hidden),
                         usageNote = if (usage7 == null) {
                             "Para ordenar por el uso de la semana, en el móvil del hijo pulsa " +
                                 "«Permitir Acceso al uso» en BlockApp"
@@ -579,6 +582,7 @@ private fun RemoteControlScreen(onUnlinked: () -> Unit, onChangePin: () -> Unit)
                     lock = cfg.lock,
                     limits = cfg.limits,
                     scheds = cfg.appSched.keys,
+                    hidden = cfg.hidden,
                     usage = sortUsage,
                 )
                 if (filtered.isEmpty()) {
@@ -635,6 +639,18 @@ private fun RemoteControlScreen(onUnlinked: () -> Unit, onChangePin: () -> Unit)
                                         )
                                     }
                                 )
+                                FilterChip(
+                                    selected = pkg in cfg.hidden,
+                                    onClick = {
+                                        val nowHidden = pkg !in cfg.hidden
+                                        cfg = cfg.copy(
+                                            hidden = cfg.hidden.toggle(pkg),
+                                            lock = if (nowHidden) cfg.lock + pkg else cfg.lock
+                                        )
+                                        dirty = true
+                                    },
+                                    label = { Text("Oculta") }
+                                )
                             }
                         }
                     }
@@ -666,6 +682,14 @@ private fun RemoteControlScreen(onUnlinked: () -> Unit, onChangePin: () -> Unit)
             item {
                 SectionCard {
                     Text("Este móvil", style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { onOpenTool(TOOL_STATUS) }, modifier = Modifier.weight(1f)) {
+                            Text("Estados de WhatsApp")
+                        }
+                        OutlinedButton(onClick = { onOpenTool(TOOL_SCHEDULED) }, modifier = Modifier.weight(1f)) {
+                            Text("Mensajes programados")
+                        }
+                    }
                     AppearancePicker()
                     OutlinedButton(onClick = onChangePin, modifier = Modifier.fillMaxWidth()) {
                         Text("Cambiar el PIN de este móvil")

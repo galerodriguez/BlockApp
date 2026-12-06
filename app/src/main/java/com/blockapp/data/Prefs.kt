@@ -40,6 +40,9 @@ object Prefs {
     private const val K_THEME_MODE = "theme_mode"
     private const val K_THEME_COLOR = "theme_color"
     private const val K_APP_SCHED = "app_schedules"
+    private const val K_HIDDEN = "hidden_apps"
+    private const val K_SCHED_MSGS = "scheduled_messages"
+    private const val K_STATUS_TREE = "status_tree_"
     private const val K_PAUSE = "pause_until"
     private const val K_AUTOLOCK_NEW = "autolock_new"
     private const val K_TIME_REQ = "time_requests"
@@ -302,4 +305,25 @@ object Prefs {
     var parentNewApps: String
         get() = sp.getString(K_P_NEW_APPS, null) ?: "[]"
         set(value) = sp.edit().putString(K_P_NEW_APPS, value).apply()
+
+    // ---------- Pantalla de inicio, mensajes programados, estados ----------
+
+    /** Apps ocultas en la pantalla de inicio de BlockApp. */
+    var hiddenApps: Set<String>
+        get() = sp.getStringSet(K_HIDDEN, emptySet())?.toSet() ?: emptySet()
+        set(value) = sp.edit().putStringSet(K_HIDDEN, value).putBoolean(K_DIRTY, true).apply()
+
+    /** Mensajes programados (JSON array). */
+    var scheduledMessages: String
+        get() = sp.getString(K_SCHED_MSGS, null) ?: "[]"
+        set(value) {
+            sp.edit().putString(K_SCHED_MSGS, value).commit()
+        }
+
+    /** Carpeta de estados autorizada (URI del árbol SAF) por origen. */
+    fun statusTree(source: String): String? = sp.getString(K_STATUS_TREE + source, null)
+
+    fun setStatusTree(source: String, uri: String?) {
+        sp.edit().putString(K_STATUS_TREE + source, uri).apply()
+    }
 }

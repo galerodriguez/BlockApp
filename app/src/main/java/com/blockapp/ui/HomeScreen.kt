@@ -64,6 +64,7 @@ import com.blockapp.data.Apps
 import com.blockapp.data.Usage
 import com.blockapp.data.AppSchedule
 import com.blockapp.data.Pause
+import com.blockapp.launcher.LauncherActivity
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -110,6 +111,8 @@ fun HomeScreen(
     onBlockedNetChanged: () -> Unit,
     onChangePin: () -> Unit,
     onOpenUsageAccess: () -> Unit,
+    onOpenTool: (String) -> Unit,
+    onOpenHomeSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     var apps by remember { mutableStateOf<List<AppEntry>?>(null) }
@@ -134,6 +137,8 @@ fun HomeScreen(
     var schedFor by remember { mutableStateOf<AppEntry?>(null) }
     var pauseUntil by remember { mutableStateOf(Prefs.pauseUntil) }
     var autoLockNew by remember { mutableStateOf(Prefs.autoLockNew) }
+    var hidden by remember { mutableStateOf(Prefs.hiddenApps) }
+    var isHome by remember { mutableStateOf(LauncherActivity.isDefaultHome(context)) }
 
     // Uso de los últimos 7 días (permiso «Acceso al uso»); se recarga al volver a la app
     var weekly by remember { mutableStateOf<Map<String, Long>?>(null) }
@@ -148,6 +153,8 @@ fun HomeScreen(
     }
     LaunchedEffect(resumeTick) {
         pauseUntil = Prefs.pauseUntil
+        hidden = Prefs.hiddenApps
+        isHome = LauncherActivity.isDefaultHome(context)
         scheds = Prefs.appSchedules
         locked = Prefs.lockedApps
         blocked = Prefs.blockedNet
@@ -388,6 +395,43 @@ fun HomeScreen(
                 }
             }
 
+            // Pantalla de inicio propia (para ocultar apps)
+            item {
+                SectionCard {
+                    Text("Ocultar apps", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (isHome) "BlockApp es la pantalla de inicio · ${hidden.size} apps ocultas"
+                        else "Para ocultar iconos, elige «BlockApp Inicio» como pantalla de inicio del móvil.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (isHome) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+                    )
+                    Text(
+                        "Marca «Oculta» en las apps de la lista: no aparecerán en la pantalla de inicio y quedarán con PIN. " +
+                            "Pon también PIN a «Ajustes» para que no se pueda cambiar la pantalla de inicio.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(onClick = onOpenHomeSettings, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (isHome) "Cambiar pantalla de inicio" else "Elegir pantalla de inicio")
+                    }
+                }
+            }
+
+            // Herramientas de WhatsApp
+            item {
+                SectionCard {
+                    Text("Herramientas", style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { onOpenTool(TOOL_STATUS) }, modifier = Modifier.weight(1f)) {
+                            Text("Estados de WhatsApp")
+                        }
+                        OutlinedButton(onClick = { onOpenTool(TOOL_SCHEDULED) }, modifier = Modifier.weight(1f)) {
+                            Text("Mensajes programados")
+                        }
+                    }
+                }
+            }
+
             // Copias de apps (Dual Messenger, apps duales…)
             if (clones.isNotEmpty()) {
                 item {
@@ -479,7 +523,7 @@ fun HomeScreen(
                     onFilter = { filter = it; Prefs.listFilter = it.name },
                     sort = sort,
                     onSort = { sort = it; Prefs.listSort = it.name },
-                    counts = filterCounts(blocked, locked, limits, scheds.keys),
+                    counts = filterCounts(blocked, locked, limits, scheds.keys, hidden),
                     usageNote = if (weekly == null) "Permitir «Acceso al uso» para ordenar por el uso de la semana" else null,
                     onUsageNoteClick = if (weekly == null) onOpenUsageAccess else null,
                 )
@@ -504,6 +548,7 @@ fun HomeScreen(
                     lock = locked,
                     limits = limits,
                     scheds = scheds.keys,
+                    hidden = hidden,
                     usage = sortUsage,
                 )
                 if (filtered.isEmpty()) {
@@ -527,6 +572,16 @@ fun HomeScreen(
                         onLimitClick = { limitFor = app },
                         schedule = scheds[app.pkg],
                         onScheduleClick = { schedFor = app },
+                        isHidden = app.pkg in hidden,
+                        onToggleHidden = {
+                            hidden = hidden.toggle(app.pkg)
+                            Prefs.hiddenApps = hidden
+                            // Ocultar también bloquea con PIN
+                            if (app.pkg in hidden && app.pkg !in locked) {
+                                locked = locked + app.pkg
+                                Prefs.lockedApps = locked
+                            }
+                        },
                         onToggleNet = {
                             blocked = blocked.toggle(app.pkg)
                             Prefs.blockedNet = blocked
@@ -646,6 +701,8 @@ private fun AppRow(
     onLimitClick: () -> Unit,
     schedule: AppSchedule?,
     onScheduleClick: () -> Unit,
+    isHidden: Boolean,
+    onToggleHidden: () -> Unit,
     onToggleNet: () -> Unit,
     onToggleLock: () -> Unit,
 ) {
@@ -702,7 +759,11 @@ private fun AppRow(
                         )
                     }
                 )
+                FilterChip(selected = isHidden, onClick = onToggleHidden, label = { Text("Oculta") })
             }
         }
     }
 }
+
+const val TOOL_STATUS = "status"
+const val TOOL_SCHEDULED = "scheduled"

@@ -58,6 +58,12 @@ gradlew.bat assembleDebug
 - **Apps nuevas**: aviso al padre cuando se instala una app; opción de ponerles PIN automáticamente.
 - **Apariencia**: modo automático/claro/oscuro y color (índigo, azul, verde, violeta, naranja,
   rojo o el del fondo de pantalla).
+- **Ocultar apps**: BlockApp trae su propia pantalla de inicio («BlockApp Inicio»). Elígela
+  como app de inicio y marca **Oculta** en las apps: no aparecen y quedan con PIN.
+- **Estados de WhatsApp**: guarda en la galería (Imágenes/Películas › BlockApp) los estados ya vistos
+  de WhatsApp o WhatsApp Business.
+- **Mensajes programados**: a la hora elegida llega una notificación que abre WhatsApp con el
+  mensaje escrito; solo hay que pulsar Enviar.
 - **Anti-desinstalación** con Administrador de dispositivo.
 - 30 s de espera tras 5 PIN fallidos y registro de intentos.
 - PIN con hash PBKDF2 y ajustes cifrados.

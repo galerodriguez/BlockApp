@@ -10,6 +10,13 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Avisos en el móvil del padre (solicitudes de tiempo, apps nuevas) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Mensajes programados: alarma a la hora exacta -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Guardar estados en la galería en Android 9 o anterior -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <!-- Instalar las actualizaciones descargadas desde GitHub -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Tiempo de uso de cada app (para ordenar la lista); el usuario lo concede en Ajustes -->
@@ -31,6 +38,22 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Pantalla de inicio propia (permite ocultar apps) -->
+        <activity
+            android:name=".launcher.LauncherActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="BlockApp Inicio"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:theme="@style/Theme.BlockApp.Launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
@@ -90,6 +113,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/update_paths" />
         </provider>
+
+        <receiver
+            android:name=".tools.ScheduledMessageReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".BootReceiver"

@@ -22,6 +22,7 @@ object ConfigJson {
         for ((pkg, schedule) in Prefs.appSchedules) sch.put(pkg, schedule.encode())
         put("appSched", sch)
         put("autoLockNew", Prefs.autoLockNew)
+        put("hidden", JSONArray(Prefs.hiddenApps.sorted()))
     }
 
     fun apply(o: JSONObject) {
@@ -35,6 +36,7 @@ object ConfigJson {
         if (o.has("grace")) Prefs.graceSeconds = o.optInt("grace")
         o.optJSONObject("appSched")?.let { Prefs.appSchedules = schedules(it) }
         if (o.has("autoLockNew")) Prefs.autoLockNew = o.optBoolean("autoLockNew")
+        if (o.has("hidden")) Prefs.hiddenApps = strings(o.optJSONArray("hidden"))
     }
 
     fun schedules(o: JSONObject?): Map<String, AppSchedule> {

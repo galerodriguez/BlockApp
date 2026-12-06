@@ -25,7 +25,8 @@ enum class AppFilter(val label: String) {
     NET("Sin red"),
     PIN("PIN"),
     LIMIT("Límite"),
-    SCHEDULE("Horario");
+    SCHEDULE("Horario"),
+    HIDDEN("Ocultas");
 
     companion object {
         fun of(name: String?): AppFilter = values().firstOrNull { it.name == name } ?: ALL
@@ -57,10 +58,11 @@ fun <T> arrangeApps(
     lock: Set<String>,
     limits: Map<String, Int>,
     scheds: Set<String>,
+    hidden: Set<String>,
     usage: Map<String, Long>,
 ): List<T> {
     val q = query.trim()
-    fun configured(p: String) = p in net || p in lock || p in limits || p in scheds
+    fun configured(p: String) = p in net || p in lock || p in limits || p in scheds || p in hidden
 
     val filtered = items.filter { item ->
         val p = pkgOf(item)
@@ -72,6 +74,7 @@ fun <T> arrangeApps(
             AppFilter.PIN -> p in lock
             AppFilter.LIMIT -> p in limits
             AppFilter.SCHEDULE -> p in scheds
+            AppFilter.HIDDEN -> p in hidden
         }
     }
 
@@ -150,10 +153,12 @@ fun filterCounts(
     lock: Set<String>,
     limits: Map<String, Int>,
     scheds: Set<String>,
+    hidden: Set<String>,
 ): Map<AppFilter, Int> = mapOf(
-    AppFilter.CONFIGURED to (net + lock + limits.keys + scheds).size,
+    AppFilter.CONFIGURED to (net + lock + limits.keys + scheds + hidden).size,
     AppFilter.NET to net.size,
     AppFilter.PIN to lock.size,
     AppFilter.LIMIT to limits.size,
     AppFilter.SCHEDULE to scheds.size,
+    AppFilter.HIDDEN to hidden.size,
 )

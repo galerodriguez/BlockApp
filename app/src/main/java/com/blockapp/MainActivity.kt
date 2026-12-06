@@ -24,6 +24,11 @@ import com.blockapp.security.Biometric
 import com.blockapp.security.PinManager
 import com.blockapp.ui.BlockAppTheme
 import com.blockapp.ui.HomeScreen
+import com.blockapp.ui.TOOL_SCHEDULED
+import com.blockapp.ui.TOOL_STATUS
+import com.blockapp.tools.ScheduledScreen
+import com.blockapp.tools.StatusScreen
+import com.blockapp.launcher.LauncherActivity
 import com.blockapp.ui.ParentScreen
 import com.blockapp.ui.RoleScreen
 import com.blockapp.ui.PinScreen
@@ -34,6 +39,7 @@ class MainActivity : AppCompatActivity() {
 
     private var hasPin by mutableStateOf(false)
     private var role by mutableStateOf<String?>(null)
+    private var tool by mutableStateOf<String?>(null)
     private var authed by mutableStateOf(false)
     private var changingPin by mutableStateOf(false)
     private var authError by mutableStateOf<String?>(null)
@@ -111,13 +117,24 @@ class MainActivity : AppCompatActivity() {
                         onCancel = { changingPin = false }
                     )
 
+                    tool == TOOL_STATUS -> StatusScreen(
+                        onBack = { tool = null },
+                        onExternal = { keepSession = true }
+                    )
+
+                    tool == TOOL_SCHEDULED -> ScheduledScreen(
+                        onBack = { tool = null },
+                        onExternal = { keepSession = true }
+                    )
+
                     role == Prefs.ROLE_PARENT -> ParentScreen(
                         onChangePin = { changingPin = true },
                         onSwitchRole = {
                             Prefs.role = Prefs.ROLE_CHILD
                             role = Prefs.ROLE_CHILD
                             ParentEventsWorker.cancel(this@MainActivity)
-                        }
+                        },
+                        onOpenTool = { tool = it }
                     )
 
                     else -> HomeScreen(
@@ -132,7 +149,9 @@ class MainActivity : AppCompatActivity() {
                             if (Prefs.firewallEnabled) FirewallVpnService.start(this@MainActivity)
                         },
                         onChangePin = { changingPin = true },
-                        onOpenUsageAccess = ::openUsageAccess
+                        onOpenUsageAccess = ::openUsageAccess,
+                        onOpenTool = { tool = it },
+                        onOpenHomeSettings = ::openHomeSettings
                     )
                 }
             }
@@ -156,6 +175,7 @@ class MainActivity : AppCompatActivity() {
         // Al salir de la app, se vuelve a pedir el PIN
         if (!keepSession && !isChangingConfigurations) {
             authed = false
+            tool = null
             changingPin = false
             autoPrompted = false
         }
@@ -220,6 +240,16 @@ class MainActivity : AppCompatActivity() {
         keepSession = true
         Usage.openSettings(this)
         Toast.makeText(this, "Busca «BlockApp» y activa el permiso", Toast.LENGTH_LONG).show()
+    }
+
+    private fun openHomeSettings() {
+        keepSession = true
+        try {
+            startActivity(LauncherActivity.homeSettingsIntent())
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+        Toast.makeText(this, "Elige «BlockApp Inicio» como app de inicio", Toast.LENGTH_LONG).show()
     }
 
     private fun openAppInfo() {
